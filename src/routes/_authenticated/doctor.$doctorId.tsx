@@ -199,6 +199,31 @@ function DoctorProfilePage() {
                   "No location recorded for this listing."}
               </span>
             </div>
+            {Boolean(doctor.hospital_name || doctor.address || doctor.city) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    [doctor.hospital_name, doctor.address, doctor.city].filter(Boolean).join(", ")
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-3 py-1.5 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary"
+                >
+                  <MapPin className="size-3 text-primary" />
+                  View on Google Maps
+                </a>
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                    [doctor.hospital_name, doctor.address, doctor.city].filter(Boolean).join(", ")
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  Get Directions
+                </a>
+              </div>
+            )}
           </Section>
         </div>
 
