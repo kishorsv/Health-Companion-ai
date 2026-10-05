@@ -33,6 +33,7 @@ export function useRealtimeUpdates(userId?: string | null) {
     queryClient.invalidateQueries({ queryKey: ["unread-notifications-count"] });
     queryClient.invalidateQueries({ queryKey: ["vitals"] });
     queryClient.invalidateQueries({ queryKey: ["medications"] });
+    queryClient.invalidateQueries({ queryKey: ["prescriptions"] });
     queryClient.invalidateQueries({ queryKey: ["symptoms"] });
     queryClient.invalidateQueries({ queryKey: ["health-profile"] });
     queryClient.invalidateQueries({ queryKey: ["reports"] });
@@ -187,6 +188,26 @@ export function useRealtimeUpdates(userId?: string | null) {
         () => {
           queryClient.invalidateQueries({ queryKey: ["symptoms"] });
           queryClient.invalidateQueries({ queryKey: ["timeline"] });
+        }
+      );
+
+      // 6. Prescriptions
+      channel.on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "prescriptions",
+          filter: `patient_id=eq.${userId}`,
+        },
+        (payload) => {
+          queryClient.invalidateQueries({ queryKey: ["prescriptions"] });
+          queryClient.invalidateQueries({ queryKey: ["medications"] });
+          if (payload.eventType === "INSERT") {
+            toast.info("A new prescription was added by your doctor.", {
+              description: "View your active medications in your health dashboard.",
+            });
+          }
         }
       );
 

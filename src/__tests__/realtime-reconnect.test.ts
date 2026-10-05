@@ -30,6 +30,7 @@ describe("Realtime Reconnection & Exponential Backoff", () => {
       mockQueryClient.invalidateQueries({ queryKey: ["notifications"] });
       mockQueryClient.invalidateQueries({ queryKey: ["vitals"] });
       mockQueryClient.invalidateQueries({ queryKey: ["medications"] });
+      mockQueryClient.invalidateQueries({ queryKey: ["prescriptions"] });
       mockQueryClient.invalidateQueries({ queryKey: ["symptoms"] });
       mockQueryClient.invalidateQueries({ queryKey: ["health-profile"] });
       mockQueryClient.invalidateQueries({ queryKey: ["reports"] });
@@ -42,6 +43,7 @@ describe("Realtime Reconnection & Exponential Backoff", () => {
     expect(invalidatedKeys).toContain("notifications");
     expect(invalidatedKeys).toContain("vitals");
     expect(invalidatedKeys).toContain("medications");
+    expect(invalidatedKeys).toContain("prescriptions");
     expect(invalidatedKeys).toContain("symptoms");
     expect(invalidatedKeys).toContain("health-profile");
     expect(invalidatedKeys).toContain("reports");

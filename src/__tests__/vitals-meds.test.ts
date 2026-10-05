@@ -78,4 +78,29 @@ describe("Vitals and Medications Input Validation", () => {
     const parsed = medicationInputSchema.safeParse(invalidMed);
     expect(parsed.success).toBe(false);
   });
+
+  it("validates doctor prescription inputs with prescribed items", () => {
+    const prescriptionSchema = z.object({
+      patient_id: z.string().uuid(),
+      doctor_name: z.string().min(1),
+      medications: z.array(
+        z.object({
+          name: z.string().min(1),
+          dosage: z.string().min(1),
+          frequency: z.string().min(1),
+        })
+      ),
+    });
+
+    const validRx = {
+      patient_id: "550e8400-e29b-41d4-a716-446655440000",
+      doctor_name: "Dr. Sarah Mitchell",
+      medications: [
+        { name: "Amoxicillin", dosage: "500mg", frequency: "Three times daily" },
+      ],
+    };
+
+    const parsed = prescriptionSchema.safeParse(validRx);
+    expect(parsed.success).toBe(true);
+  });
 });

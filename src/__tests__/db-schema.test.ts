@@ -76,4 +76,21 @@ describe("Database Migration Schemas", () => {
     expect(perfSql).toContain("idx_reports_user_type_date");
     expect(perfSql).toContain("doctors can view appointments assigned to them");
   });
+
+  it("prescriptions and caregiver access migration configures tables, RLS, and realtime", () => {
+    const rxSql = fs
+      .readFileSync(
+        path.join(migrationsDir, "20261004000004_prescriptions_and_caregiver_access.sql"),
+        "utf-8"
+      )
+      .toLowerCase();
+
+    expect(rxSql).toContain("create table if not exists public.prescriptions");
+    expect(rxSql).toContain("create table if not exists public.caregiver_access");
+    expect(rxSql).toContain("alter table public.prescriptions enable row level security;");
+    expect(rxSql).toContain("alter table public.caregiver_access enable row level security;");
+    expect(rxSql).toContain("patients can view own prescriptions");
+    expect(rxSql).toContain("doctors can view and manage prescriptions for their patients");
+    expect(rxSql).toContain("alter publication supabase_realtime add table public.prescriptions;");
+  });
 });

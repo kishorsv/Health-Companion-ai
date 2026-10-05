@@ -223,3 +223,107 @@ export const listSymptoms = createServerFn({ method: "GET" })
     }
     return data ?? [];
   });
+
+// Prescriptions
+const prescriptionItemSchema = z.object({
+  name: z.string().min(1),
+  dosage: z.string().min(1),
+  frequency: z.string().min(1),
+  duration: z.string().optional().nullable(),
+  instructions: z.string().optional().nullable(),
+});
+
+const prescriptionInputSchema = z.object({
+  patient_id: z.string().uuid(),
+  doctor_id: z.string().uuid().optional().nullable(),
+  doctor_name: z.string().min(1).max(200),
+  diagnosis: z.string().max(300).optional().nullable(),
+  medications: z.array(prescriptionItemSchema),
+  instructions: z.string().max(1000).optional().nullable(),
+  prescribed_date: z.string().optional().nullable(),
+  expiry_date: z.string().optional().nullable(),
+});
+
+export const listPrescriptions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }: { context: any }) => {
+    const { supabase, userId } = context;
+    const { data, error } = await supabase
+      .from("prescriptions")
+      .select("*")
+      .eq("patient_id", userId)
+      .order("prescribed_date", { ascending: false });
+
+    if (error) {
+      console.warn("Prescriptions query notice:", error.message);
+      return [];
+    }
+    return data ?? [];
+  });
+
+export const getPrescription = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }: { data: { id: string }; context: any }) => {
+    const { supabase, userId } = context;
+    const { data: prescription, error } = await supabase
+      .from("prescriptions")
+      .select("*")
+      .eq("id", data.id)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!prescription) throw new Error("Prescription not found.");
+
+    if (prescription.patient_id !== userId) {
+      const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+      if (!isAdmin) {
+        throw new Error("You are not authorized to view this prescription.");
+      }
+    }
+
+    return prescription;
+  });
+
+export const createPrescription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => prescriptionInputSchema.parse(input))
+  .handler(async ({ data, context }: { data: z.infer<typeof prescriptionInputSchema>; context: any }) => {
+    const { supabase, userId } = context;
+
+    const { data: isDoctor } = await supabase.rpc("has_role", { _user_id: userId, _role: "doctor" });
+    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
+
+    if (!isDoctor && !isAdmin && data.patient_id !== userId) {
+      throw new Error("Only authorized medical practitioners can issue prescriptions.");
+    }
+
+    const { data: inserted, error } = await supabase
+      .from("prescriptions")
+      .insert({
+        patient_id: data.patient_id,
+        doctor_id: data.doctor_id ?? null,
+        doctor_name: data.doctor_name,
+        diagnosis: data.diagnosis ?? null,
+        medications: data.medications,
+        instructions: data.instructions ?? null,
+        prescribed_date: data.prescribed_date || new Date().toISOString().split("T")[0],
+        expiry_date: data.expiry_date ?? null,
+        status: "active",
+      })
+      .select()
+      .single();
+
+    if (error) throw new Error(error.message);
+
+    // Notify patient in real-time
+    await supabase.from("notifications").insert({
+      user_id: data.patient_id,
+      title: "New Prescription Issued",
+      message: `Dr. ${data.doctor_name} has issued a new prescription for you.`,
+      type: "system",
+      link: "/dashboard",
+    });
+
+    return inserted;
+  });

@@ -637,6 +637,87 @@ export type Database = {
         }
         Relationships: []
       }
+      prescriptions: {
+        Row: {
+          created_at: string
+          diagnosis: string | null
+          doctor_id: string | null
+          doctor_name: string
+          expiry_date: string | null
+          file_url: string | null
+          id: string
+          instructions: string | null
+          medications: Json
+          patient_id: string
+          prescribed_date: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          diagnosis?: string | null
+          doctor_id?: string | null
+          doctor_name: string
+          expiry_date?: string | null
+          file_url?: string | null
+          id?: string
+          instructions?: string | null
+          medications?: Json
+          patient_id: string
+          prescribed_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          diagnosis?: string | null
+          doctor_id?: string | null
+          doctor_name?: string
+          expiry_date?: string | null
+          file_url?: string | null
+          id?: string
+          instructions?: string | null
+          medications?: Json
+          patient_id?: string
+          prescribed_date?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      caregiver_access: {
+        Row: {
+          access_level: string
+          caregiver_id: string
+          created_at: string
+          id: string
+          patient_id: string
+          relationship: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          access_level?: string
+          caregiver_id: string
+          created_at?: string
+          id?: string
+          patient_id: string
+          relationship?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          access_level?: string
+          caregiver_id?: string
+          created_at?: string
+          id?: string
+          patient_id?: string
+          relationship?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
