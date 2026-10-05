@@ -149,6 +149,36 @@ export const listMedications = createServerFn({ method: "GET" })
     return data ?? [];
   });
 
+export const deleteVital = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }: { data: { id: string }; context: any }) => {
+    const { supabase, userId } = context;
+    const { error } = await supabase
+      .from("vitals")
+      .delete()
+      .eq("id", data.id)
+      .eq("user_id", userId);
+
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deleteMedication = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }: { data: { id: string }; context: any }) => {
+    const { supabase, userId } = context;
+    const { error } = await supabase
+      .from("medications")
+      .delete()
+      .eq("id", data.id)
+      .eq("user_id", userId);
+
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 // Symptoms
 const symptomSchema = z.object({
   symptom_name: z.string().min(1).max(100),

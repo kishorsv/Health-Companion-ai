@@ -176,7 +176,8 @@ export const cancelAppointmentRequest = createServerFn({ method: "POST" })
     const { error } = await context.supabase
       .from("appointment_requests")
       .update({ status: "cancelled" })
-      .eq("id", data.requestId);
+      .eq("id", data.requestId)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

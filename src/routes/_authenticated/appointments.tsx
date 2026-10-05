@@ -5,6 +5,7 @@ import { CalendarClock, Loader2, MapPin, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { cancelAppointmentRequest, listMyAppointments } from "@/lib/doctors.functions";
+import { formatUserError } from "@/lib/format-error";
 
 export const Route = createFileRoute("/_authenticated/appointments")({
   head: () => ({
@@ -48,7 +49,7 @@ function AppointmentsPage() {
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "We could not cancel this request right now."),
+      toast.error(formatUserError(error, "We could not cancel this request right now. Please try again.")),
   });
 
   const rows = appointments.data ?? [];

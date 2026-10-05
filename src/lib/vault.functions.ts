@@ -228,12 +228,17 @@ export const deleteVaultDocument = createServerFn({ method: "POST" })
       .from("vault_documents")
       .select("file_path")
       .eq("id", data.documentId)
+      .eq("user_id", context.userId)
       .maybeSingle();
 
     if (doc?.file_path) {
       await context.supabase.storage.from("medical-reports").remove([doc.file_path]);
     }
-    const { error } = await context.supabase.from("vault_documents").delete().eq("id", data.documentId);
+    const { error } = await context.supabase
+      .from("vault_documents")
+      .delete()
+      .eq("id", data.documentId)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

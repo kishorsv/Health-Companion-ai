@@ -22,6 +22,10 @@ const NAV = [
   { to: "/profile", label: "My Health" },
 ] as const;
 
+import { ConnectionStatusBar } from "@/components/ConnectionStatusBar";
+import { formatUserError } from "@/lib/format-error";
+import { toast } from "sonner";
+
 export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -37,8 +41,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     staleTime: 5 * 60_000,
   });
 
-  // Activate real-time connection
-  useRealtimeUpdates(userQuery.data?.id);
+  // Activate real-time connection with resilient state management
+  const { connectionStatus, isOnline } = useRealtimeUpdates(userQuery.data?.id);
 
   // Admin status check
   const checkAdmin = useServerFn(getIsAdmin);
@@ -74,17 +78,26 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   async function handleMarkAllRead() {
-    await markAllReadFn();
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    try {
+      await markAllReadFn();
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    } catch (err) {
+      toast.error(formatUserError(err, "Unable to mark notifications as read. Please try again."));
+    }
   }
 
   async function handleMarkOneRead(id: string) {
-    await markReadFn({ data: { id } });
-    queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    try {
+      await markReadFn({ data: { id } });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    } catch (err) {
+      toast.error(formatUserError(err, "Unable to update notification. Please try again."));
+    }
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
+      <ConnectionStatusBar connectionStatus={connectionStatus} isOnline={isOnline} />
       <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
           <Link to="/dashboard" className="flex items-center gap-2">
@@ -129,8 +142,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               <PopoverContent className="w-80 p-0" align="end">
                 <div className="flex items-center justify-between border-b border-border p-3">
                   <div className="flex items-center gap-1.5 font-medium text-sm">
-                    <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Realtime Updates</span>
+                    <span
+                      className={`size-2 rounded-full ${
+                        connectionStatus === "connected"
+                          ? "bg-emerald-500 animate-pulse"
+                          : connectionStatus === "reconnecting"
+                          ? "bg-amber-500 animate-ping"
+                          : "bg-muted-foreground"
+                      }`}
+                    />
+                    <span>
+                      {connectionStatus === "connected"
+                        ? "Realtime Live"
+                        : connectionStatus === "reconnecting"
+                        ? "Reconnecting..."
+                        : "Offline"}
+                    </span>
                   </div>
                   {unreadCount > 0 && (
                     <button

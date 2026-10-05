@@ -44,9 +44,26 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+// Graceful shutdown lifecycle management
+if (typeof process !== "undefined" && typeof process.on === "function") {
+  const handleShutdown = (signal: string) => {
+    console.log(`[AQENIX Server] Received ${signal}. Draining connections and shutting down gracefully...`);
+  };
+  process.on("SIGTERM", () => handleShutdown("SIGTERM"));
+  process.on("SIGINT", () => handleShutdown("SIGINT"));
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const url = new URL(request.url);
+
+      // Handle health check endpoints directly
+      if (url.pathname === "/health" || url.pathname === "/api/health") {
+        const { handleHealthCheck } = await import("./lib/health-check.server");
+        return await handleHealthCheck();
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

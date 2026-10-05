@@ -60,4 +60,20 @@ describe("Database Migration Schemas", () => {
     expect(vitalsSql).toContain("alter publication supabase_realtime add table public.medications;");
     expect(vitalsSql).toContain("alter publication supabase_realtime add table public.appointment_requests;");
   });
+
+  it("performance migration establishes compound indexes and doctor authorization policies", () => {
+    const perfSql = fs
+      .readFileSync(
+        path.join(migrationsDir, "20261004000003_performance_and_consistency.sql"),
+        "utf-8"
+      )
+      .toLowerCase();
+
+    expect(perfSql).toContain("idx_appointment_requests_doctor_status");
+    expect(perfSql).toContain("idx_vitals_user_recorded");
+    expect(perfSql).toContain("idx_medications_user_active");
+    expect(perfSql).toContain("idx_notifications_user_unread_perf");
+    expect(perfSql).toContain("idx_reports_user_type_date");
+    expect(perfSql).toContain("doctors can view appointments assigned to them");
+  });
 });

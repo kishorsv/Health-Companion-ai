@@ -329,12 +329,17 @@ export const deleteReport = createServerFn({ method: "POST" })
       .from("reports")
       .select("file_path")
       .eq("id", data.reportId)
+      .eq("user_id", context.userId)
       .maybeSingle();
 
     if (report?.file_path) {
       await context.supabase.storage.from("medical-reports").remove([report.file_path]);
     }
-    const { error } = await context.supabase.from("reports").delete().eq("id", data.reportId);
+    const { error } = await context.supabase
+      .from("reports")
+      .delete()
+      .eq("id", data.reportId)
+      .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

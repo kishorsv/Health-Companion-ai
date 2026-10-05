@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { listConversations, getHealthProfile } from "@/lib/health.functions";
 import { listVitals, logVital, listMedications, addMedication } from "@/lib/vitals-meds.functions";
+import { formatUserError } from "@/lib/format-error";
 import {
   Dialog,
   DialogContent,
@@ -119,7 +120,7 @@ function Dashboard() {
       toast.success("Health vital logged successfully.");
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to log vital.");
+      toast.error(formatUserError(err, "Failed to log health vital. Please try again."));
     },
   });
 
@@ -134,7 +135,7 @@ function Dashboard() {
       toast.success("Medication added to schedule.");
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to add medication.");
+      toast.error(formatUserError(err, "Failed to add medication. Please try again."));
     },
   });
 
